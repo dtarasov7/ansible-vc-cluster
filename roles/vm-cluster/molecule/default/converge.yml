@@ -1,0 +1,11 @@
+---
+- name: Converge
+  hosts: all
+  become: false
+  vars:
+    vm_cluster_cluster_hosts:
+      - vm-node-1
+      - vm-node-2
+      - vm-node-3
+  roles:
+    - role: vm-cluster

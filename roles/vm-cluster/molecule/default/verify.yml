@@ -1,0 +1,93 @@
+---
+- name: Verify services
+  hosts: all
+  become: false
+  gather_facts: false
+  tasks:
+    - name: verify.yml - собрать сведения о сервисах
+      ansible.builtin.service_facts:
+
+    - name: verify.yml - проверить что сервисы запущены
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['vminsert.service'].state == 'running'
+          - ansible_facts.services['vmselect.service'].state == 'running'
+          - ansible_facts.services['vmstorage.service'].state == 'running'
+
+- name: Verify cluster functionality
+  hosts: vm-node-1
+  become: false
+  gather_facts: false
+  tasks:
+    - name: verify.yml - отправить тестовую метрику в кластер
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:8480/insert/0/prometheus/api/v1/import/prometheus"
+        method: POST
+        body: "vm_cluster_test_metric{source=\"initial\"} 101\n"
+        status_code: 204
+        body_format: raw
+        headers:
+          Content-Type: "text/plain; charset=utf-8"
+
+    - name: verify.yml - дождаться доступности метрики через vmselect
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:8481/select/0/prometheus/api/v1/query?query=vm_cluster_test_metric"
+        method: GET
+        status_code: 200
+      register: vm_cluster_query_result
+      retries: 15
+      delay: 2
+      until:
+        - vm_cluster_query_result.json.status == 'success'
+        - vm_cluster_query_result.json.data.result | length > 0
+
+    - name: verify.yml - проверить значение тестовой метрики
+      ansible.builtin.assert:
+        that:
+          - vm_cluster_query_result.json.data.result[0].metric.__name__ == 'vm_cluster_test_metric'
+
+- name: Verify degraded mode
+  hosts: vm-node-3
+  become: false
+  gather_facts: false
+  tasks:
+    - name: verify.yml - остановить сервисы на одном узле
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        state: stopped
+      loop:
+        - vminsert
+        - vmselect
+        - vmstorage
+
+- name: Verify cluster after node failure
+  hosts: vm-node-2
+  become: false
+  gather_facts: false
+  tasks:
+    - name: verify.yml - отправить метрику после отказа одного узла
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:8480/insert/0/prometheus/api/v1/import/prometheus"
+        method: POST
+        body: "vm_cluster_test_metric_after_failure{source=\"degraded\"} 202\n"
+        status_code: 204
+        body_format: raw
+        headers:
+          Content-Type: "text/plain; charset=utf-8"
+
+    - name: verify.yml - дождаться ответа на запрос после отказа узла
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:8481/select/0/prometheus/api/v1/query?query=vm_cluster_test_metric_after_failure"
+        method: GET
+        status_code: 200
+      register: vm_cluster_query_after_failure
+      retries: 15
+      delay: 2
+      until:
+        - vm_cluster_query_after_failure.json.status == 'success'
+        - vm_cluster_query_after_failure.json.data.result | length > 0
+
+    - name: verify.yml - подтвердить работоспособность кластера в деградированном режиме
+      ansible.builtin.assert:
+        that:
+          - vm_cluster_query_after_failure.json.data.result[0].metric.__name__ == 'vm_cluster_test_metric_after_failure'

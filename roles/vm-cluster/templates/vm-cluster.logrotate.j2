@@ -1,0 +1,13 @@
+{{ vm_cluster_log_dir }}/*.log {
+    daily
+    rotate 7
+    maxsize 1G
+    missingok
+    notifempty
+    compress
+    compresscmd /usr/bin/xz
+    compressext .xz
+    olddir {{ vm_cluster_log_archive_dir }}
+    copytruncate
+    create 0640 {{ vm_cluster_user }} {{ vm_cluster_group }}
+}

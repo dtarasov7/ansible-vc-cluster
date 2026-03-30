@@ -1,0 +1,13 @@
+---
+- name: ssl.yaml - проверить параметры TLS
+  ansible.builtin.assert:
+    that:
+      - not vm_cluster_enable_tls or (vm_cluster_tls_cert_file | length > 0 and vm_cluster_tls_key_file | length > 0)
+    fail_msg: "При включенном TLS необходимо задать vm_cluster_tls_cert_file и vm_cluster_tls_key_file."
+    success_msg: "Параметры TLS корректны."
+
+- name: ssl.yaml - отметить что TLS не используется
+  ansible.builtin.debug:
+    msg: "TLS для vm-cluster отключен."
+  changed_when: false
+  when: not vm_cluster_enable_tls

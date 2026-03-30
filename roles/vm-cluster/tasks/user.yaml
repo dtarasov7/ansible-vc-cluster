@@ -1,0 +1,31 @@
+---
+- name: user.yaml - создать группу сервиса
+  ansible.builtin.group:
+    name: "{{ vm_cluster_group }}"
+    system: true
+    state: present
+
+- name: user.yaml - создать пользователя сервиса
+  ansible.builtin.user:
+    name: "{{ vm_cluster_user }}"
+    group: "{{ vm_cluster_group }}"
+    system: true
+    shell: /sbin/nologin
+    create_home: false
+    state: present
+
+- name: user.yaml - создать каталоги роли
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner | default(vm_cluster_user) }}"
+    group: "{{ item.group | default(vm_cluster_group) }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ vm_cluster_install_dir }}", mode: "0755", owner: "root", group: "root" }
+    - { path: "{{ vm_cluster_data_dir }}", mode: "0750" }
+    - { path: "{{ vm_cluster_cache_data_path }}", mode: "0750" }
+    - { path: "{{ vm_cluster_storage_data_path }}", mode: "0750" }
+    - { path: "{{ vm_cluster_config_dir }}", mode: "0750", owner: "root", group: "{{ vm_cluster_group }}" }
+    - { path: "{{ vm_cluster_log_dir }}", mode: "0750" }
+    - { path: "{{ vm_cluster_log_archive_dir }}", mode: "0750" }

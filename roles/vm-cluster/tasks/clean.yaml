@@ -1,0 +1,63 @@
+---
+- name: clean.yaml - остановить сервисы vm-cluster
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+    daemon_reload: true
+  failed_when: false
+  loop:
+    - vminsert
+    - vmselect
+    - vmstorage
+
+- name: clean.yaml - удалить systemd unit файлы
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.service"
+    state: absent
+  loop:
+    - vminsert
+    - vmselect
+    - vmstorage
+
+- name: clean.yaml - удалить конфигурацию logrotate
+  ansible.builtin.file:
+    path: "/etc/logrotate.d/vm-cluster"
+    state: absent
+
+- name: clean.yaml - удалить конфигурационные каталоги и данные
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ vm_cluster_config_dir }}"
+    - "{{ vm_cluster_data_dir }}"
+    - "{{ vm_cluster_log_dir }}"
+    - "{{ vm_cluster_install_dir }}"
+
+- name: clean.yaml - удалить бинарные файлы
+  ansible.builtin.file:
+    path: "{{ vm_cluster_binary_dir }}/{{ item }}"
+    state: absent
+  loop:
+    - vminsert
+    - vmselect
+    - vmstorage
+
+- name: clean.yaml - удалить пользователя сервиса
+  ansible.builtin.user:
+    name: "{{ vm_cluster_user }}"
+    state: absent
+    remove: true
+
+- name: clean.yaml - удалить группу сервиса
+  ansible.builtin.group:
+    name: "{{ vm_cluster_group }}"
+    state: absent
+
+- name: clean.yaml - перезагрузить systemd после удаления
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: clean.yaml - завершить выполнение play после очистки
+  meta: end_play

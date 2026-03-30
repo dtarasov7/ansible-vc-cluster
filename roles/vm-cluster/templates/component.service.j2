@@ -1,0 +1,19 @@
+[Unit]
+Description=VictoriaMetrics {{ item }}
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ vm_cluster_user }}
+Group={{ vm_cluster_group }}
+EnvironmentFile={{ vm_cluster_config_dir }}/{{ item }}.env
+ExecStart=/bin/bash -lc 'exec {{ vm_cluster_binary_dir }}/{{ item }} ${VM_CLUSTER_OPTS} >> {{ vm_cluster_log_dir }}/{{ item }}.log 2>&1'
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec={{ vm_cluster_service_restart_sec }}
+LimitNOFILE={{ vm_cluster_systemd_limit_nofile }}
+WorkingDirectory={{ vm_cluster_data_dir }}
+
+[Install]
+WantedBy=multi-user.target

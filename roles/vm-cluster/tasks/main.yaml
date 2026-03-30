@@ -1,0 +1,31 @@
+---
+- name: main.yaml - выполнить предварительные проверки
+  ansible.builtin.import_tasks: pre-req.yaml
+  tags:
+    - pre-req
+
+- name: main.yaml - подготовить пользователя и каталоги
+  ansible.builtin.import_tasks: user.yaml
+  tags:
+    - user
+
+- name: main.yaml - установить VictoriaMetrics cluster
+  ansible.builtin.import_tasks: install.yaml
+  tags:
+    - install
+
+- name: main.yaml - настроить SSL
+  ansible.builtin.import_tasks: ssl.yaml
+  tags:
+    - ssl
+
+- name: main.yaml - применить конфигурацию
+  ansible.builtin.import_tasks: config.yaml
+  tags:
+    - config
+
+- name: main.yaml - удалить ранее установленную роль
+  ansible.builtin.import_tasks: clean.yaml
+  tags:
+    - never
+    - clean

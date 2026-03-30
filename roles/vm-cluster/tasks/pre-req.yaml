@@ -1,0 +1,28 @@
+---
+- name: pre-req.yaml - проверить поддерживаемую операционную систему
+  ansible.builtin.assert:
+    that:
+      - ansible_system == "Linux"
+      - >
+        ansible_os_family == "RedHat"
+        or (ansible_distribution | lower) in ["redos", "red os"]
+        or (ansible_distribution_file_variety | default("") | lower) == "redhat"
+      - ansible_distribution_major_version is version('7', '>=')
+    fail_msg: "Роль vm-cluster поддерживает только Linux RedHat family версии 7 и выше."
+    success_msg: "Операционная система подходит для установки vm-cluster."
+
+- name: pre-req.yaml - собрать список адресов узлов кластера
+  ansible.builtin.assert:
+    that:
+      - vm_cluster_cluster_hosts | length >= 3
+    fail_msg: "Для штатной работы и теста отказоустойчивости требуется минимум 3 узла."
+    success_msg: "Количество узлов кластера достаточно."
+
+- name: pre-req.yaml - проверить обязательные пакеты
+  ansible.builtin.package:
+    name:
+      - tar
+      - gzip
+      - xz
+      - logrotate
+    state: present

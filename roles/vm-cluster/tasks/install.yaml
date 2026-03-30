@@ -1,0 +1,52 @@
+---
+- name: install.yaml - скачать архив VictoriaMetrics cluster
+  ansible.builtin.get_url:
+    url: "{{ vm_cluster_download_url }}"
+    dest: "{{ vm_cluster_install_dir }}/victoria-metrics-cluster-{{ vm_cluster_version }}.tar.gz"
+    mode: "0644"
+    validate_certs: "{{ vm_cluster_validate_certs }}"
+
+- name: install.yaml - создать каталог версии
+  ansible.builtin.file:
+    path: "{{ vm_cluster_install_dir }}/{{ vm_cluster_version }}"
+    state: directory
+    owner: "root"
+    group: "root"
+    mode: "0755"
+
+- name: install.yaml - распаковать архив VictoriaMetrics cluster
+  ansible.builtin.unarchive:
+    src: "{{ vm_cluster_install_dir }}/victoria-metrics-cluster-{{ vm_cluster_version }}.tar.gz"
+    dest: "{{ vm_cluster_install_dir }}/{{ vm_cluster_version }}"
+    remote_src: true
+    creates: "{{ vm_cluster_install_dir }}/{{ vm_cluster_version }}/vminsert-prod"
+
+- name: install.yaml - установить бинарные файлы кластера
+  ansible.builtin.copy:
+    src: "{{ vm_cluster_install_dir }}/{{ vm_cluster_version }}/{{ item.src }}"
+    dest: "{{ vm_cluster_binary_dir }}/{{ item.dest }}"
+    owner: "root"
+    group: "root"
+    mode: "0755"
+    remote_src: true
+  loop:
+    - { src: "vminsert-prod", dest: "vminsert" }
+    - { src: "vmselect-prod", dest: "vmselect" }
+    - { src: "vmstorage-prod", dest: "vmstorage" }
+
+- name: install.yaml - проверить установленные бинарные файлы
+  ansible.builtin.stat:
+    path: "{{ vm_cluster_binary_dir }}/{{ item }}"
+  loop:
+    - vminsert
+    - vmselect
+    - vmstorage
+  register: vm_cluster_binary_stats
+
+- name: install.yaml - убедиться что бинарные файлы доступны
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.mode == "0755"
+    fail_msg: "Не удалось установить бинарный файл {{ item.stat.path | default('unknown') }}."
+  loop: "{{ vm_cluster_binary_stats.results }}"

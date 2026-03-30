@@ -1,0 +1,14 @@
+---
+- name: handlers - reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: handlers - restart vm-cluster services
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: restarted
+    enabled: true
+  loop:
+    - vminsert
+    - vmselect
+    - vmstorage

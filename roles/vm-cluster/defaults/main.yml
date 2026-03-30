@@ -1,0 +1,32 @@
+---
+vm_cluster_version: "v1.102.1"
+vm_cluster_arch: "amd64"
+vm_cluster_user: "vm_cluster"
+vm_cluster_group: "vm_cluster"
+vm_cluster_binary_dir: "/usr/local/bin"
+vm_cluster_install_dir: "/opt/vm-cluster"
+vm_cluster_data_dir: "/var/lib/vm-cluster"
+vm_cluster_config_dir: "/etc/vm-cluster"
+vm_cluster_log_dir: "/var/log/vm-cluster"
+vm_cluster_log_archive_dir: "{{ vm_cluster_log_dir }}/archive"
+vm_cluster_download_url: "https://github.com/VictoriaMetrics/VictoriaMetrics/releases/download/{{ vm_cluster_version }}/victoria-metrics-linux-{{ vm_cluster_arch }}-{{ vm_cluster_version }}-cluster.tar.gz"
+vm_cluster_validate_certs: true
+vm_cluster_retention_period: "1"
+vm_cluster_replication_factor: 2
+vm_cluster_http_listen_address_vminsert: ":8480"
+vm_cluster_http_listen_address_vmselect: ":8481"
+vm_cluster_http_listen_address_vmstorage: ":8482"
+vm_cluster_vminsert_listen_address: ":8400"
+vm_cluster_vmselect_listen_address: ":8401"
+vm_cluster_cache_data_path: "{{ vm_cluster_data_dir }}/vmselect-cache"
+vm_cluster_storage_data_path: "{{ vm_cluster_data_dir }}/vmstorage-data"
+vm_cluster_cluster_hosts: "{{ ansible_play_hosts_all }}"
+vm_cluster_enable_tls: false
+vm_cluster_tls_cert_file: ""
+vm_cluster_tls_key_file: ""
+vm_cluster_extra_flags_common: []
+vm_cluster_extra_flags_vminsert: []
+vm_cluster_extra_flags_vmselect: []
+vm_cluster_extra_flags_vmstorage: []
+vm_cluster_systemd_limit_nofile: 262144
+vm_cluster_service_restart_sec: 5
